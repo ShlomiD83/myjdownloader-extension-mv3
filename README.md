@@ -27,7 +27,7 @@ The extension connects to JDownloader through the MyJDownloader cloud API. JDown
 
 > **Status: in progress.** CAPTCHA solving has never been verified end to end by the maintainers of this fork. One contributor reported a full hCaptcha solve reaching JDownloader (Vivaldi, macOS) using PR #19 plus the #23 change.
 >
-> JDownloader's browser-solver pages for reCAPTCHA and hCaptcha (the tab JDownloader opens on `http://127.0.0.1`) carry no widget. They expect the extension to read the challenge from the page and open the hoster's site, where the widget can render. The MV2 extension did that; the MV3 port does not yet. This is not browser-specific.
+> JDownloader's browser-solver pages for reCAPTCHA and hCaptcha (the tab JDownloader opens on `http://127.0.0.1`) carry no widget. They expect the extension to read the challenge from the page and open the hoster's site, where the widget can render. The extension now does this hand-off, and leaves the hoster's security headers in place. If a hoster's own policy does not allow the CAPTCHA provider, the widget cannot render there; the tab says so, and you solve that CAPTCHA in JDownloader or skip it. This has been tested in Chromium against stand-in servers, not yet against a real JDownloader and hoster.
 >
 > - Released in v2026.10.1: #23, which loads the captcha provider's script in the page's main world (before this the widget never rendered).
 > - Closed: #19, the hand-off from JDownloader's page to the hoster's page.
@@ -51,7 +51,7 @@ When JDownloader encounters a CAPTCHA it can't solve automatically, the extensio
 ### CAPTCHA Flow (intended)
 
 1. JDownloader opens its browser-solver tab on `http://127.0.0.1`
-2. The extension reads the challenge from that page and hands it to the hoster's page, where the widget can render (this hand-off was the part in #19, which is closed)
+2. The extension reads the challenge from that page and hands it to the hoster's page, where the widget can render under that site's own security policy
 3. You solve the CAPTCHA
 4. The token is sent back to JDownloader, which continues the download
 5. The tab auto-closes after ~2 seconds
