@@ -130,6 +130,36 @@ describe('Background.js remote JDownloader CAPTCHAs via my.jdownloader.org', () 
       expect(offscreenCalls.filter(m => /captcha|devices/.test(m.action))).toEqual([]);
     });
 
+    it('waits for a freshly created offscreen document instead of reporting no job', async () => {
+      const answer = global.chrome.runtime.sendMessage.getMockImplementation();
+      let ready = false;
+      global.chrome.runtime.sendMessage.mockImplementation((msg, callback) => {
+        if (msg.action === 'offscreen-restore-session') {
+          setTimeout(() => { ready = true; callback({ success: true }); }, 10);
+        } else if (msg.target === 'offscreen' && !ready) {
+          callback({ error: 'API not initialized' });
+        } else {
+          answer(msg, callback);
+        }
+        return Promise.resolve();
+      });
+      await chrome.storage.local.set({ myjd_session: { email: 'a@b.c' } });
+      const response = await send({ action: 'myjd-get-captcha-job' }, SITE_TAB);
+      expect(response.job).toMatchObject({ captchaId: 77 });
+    });
+
+    it('allows an immediate retry when the devices could not be read', async () => {
+      const answer = global.chrome.runtime.sendMessage.getMockImplementation();
+      global.chrome.runtime.sendMessage.mockImplementation((msg, callback) => {
+        if (msg.target === 'offscreen') callback({ success: false, error: 'offline' });
+        return Promise.resolve();
+      });
+      await expect(send({ action: 'myjd-get-captcha-job' }, SITE_TAB)).resolves.toEqual({ job: null });
+      global.chrome.runtime.sendMessage.mockImplementation(answer);
+      const response = await send({ action: 'myjd-get-captcha-job' }, SITE_TAB);
+      expect(response.job).toMatchObject({ captchaId: 77 });
+    });
+
     it('does not repeat a lookup that found nothing, however often the page reloads', async () => {
       const tab = { id: 64, url: 'https://evil.example/#rc2jdt?k=rc-key&c=77' };
       await send({ action: 'myjd-get-captcha-job' }, tab);

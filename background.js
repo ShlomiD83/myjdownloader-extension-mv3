@@ -844,9 +844,20 @@ function mapRemoteCaptcha(job, challenge, deviceId) {
  };
 }
 
+// The offscreen document may have been created just now, with its API still
+// loading and the session not restored; a call sent then fails. The restore
+// waits for both, and answers at once when already connected.
+async function sendToConnectedOffscreen(action, data) {
+ const stored = await chrome.storage.local.get('myjd_session');
+ if (stored.myjd_session) await sendToOffscreen('offscreen-restore-session', { sessionData: stored.myjd_session });
+ return sendToOffscreen(action, data);
+}
+
+// Throws when the devices cannot be read, which is not the same as having none
 async function listRemoteDevices() {
- const result = await sendToOffscreen('offscreen-get-devices');
- let devices = result && result.success ? result.devices : null;
+ const result = await sendToConnectedOffscreen('offscreen-get-devices');
+ if (!result || !result.success) throw new Error('device list failed: ' + ((result && result.error) || 'no answer'));
+ let devices = result.devices;
  if (devices && Array.isArray(devices.list)) devices = devices.list;
  return Array.isArray(devices) ? devices.filter(d => d && d.id) : [];
 }
@@ -899,7 +910,7 @@ async function callJdSolver(callbackUrl, query) {
 // my.jdownloader.org tabs when the API call fails.
 async function solveMyjdCaptcha(job, token) {
  if (!isMyjdJob(job)) return false;
- const solved = await sendToOffscreen('offscreen-captcha-solve', {
+ const solved = await sendToConnectedOffscreen('offscreen-captcha-solve', {
   deviceId: job.deviceId, captchaId: job.captchaId, token: token
  });
  if (solved && solved.success) {
@@ -925,7 +936,7 @@ async function skipMyjdCaptcha(job, skipType) {
   console.warn('Background: no MyJD CAPTCHA job parked for this tab, nothing to skip');
   return;
  }
- const skipped = await sendToOffscreen('offscreen-captcha-skip', {
+ const skipped = await sendToConnectedOffscreen('offscreen-captcha-skip', {
   deviceId: job.deviceId, captchaId: job.captchaId, skipType: skipType
  });
  if (skipped && skipped.success) {

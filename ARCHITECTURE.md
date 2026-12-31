@@ -19,7 +19,7 @@ This is a Chrome Extension (Manifest V3) for MyJDownloader - a service that conn
 - Update notifier (daily release check, badge, settings banner, manual check)
 
 ### In Progress
-- Captcha solving (RC2) flow: jobs are parked per tab and released only to the challenge's own site; site security headers are never changed (verified with a local JDownloader and the providers' test keys only)
+- Captcha solving (RC2) flow: jobs are parked per tab and released only to the challenge's own site; site security headers are never changed (verified with a local and a Docker JDownloader, using the providers' test keys and a stand-in MyJDownloader relay)
 
 ## Architecture
 
